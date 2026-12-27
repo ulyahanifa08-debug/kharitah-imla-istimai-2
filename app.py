@@ -63,6 +63,7 @@ st.markdown(
 # ==========================================
 SOAL_ISTIMAI = {
     "المستوى ١ — المبتدئ (مفردات)": {
+        "kode": "lvl1",
         "audio_local": "audio/istimai_bab2_lvl1.mp3",
         "audio_secret": "AUDIO_URL_BAB2_LVL1",
         "jeda": 12,
@@ -71,6 +72,7 @@ SOAL_ISTIMAI = {
         "deskripsi": "10 kosakata dasar (tsulatsi & huruf). Dengarkan audio, lalu tulis tanpa melihat teks.",
     },
     "المستوى ٢ — المتوسط (جمل)": {
+        "kode": "lvl2",
         "audio_local": "audio/istimai_bab2_lvl2.mp3",
         "audio_secret": "AUDIO_URL_BAB2_LVL2",
         "jeda": 16,
@@ -93,6 +95,7 @@ SOAL_ISTIMAI = {
         "deskripsi": "Kalimat pendek berfokus pada > 3 huruf, pengecualian setelah ي, dan nama masyhur.",
     },
     "المستوى ٣ — المتقدم (فقرة أكاديمية)": {
+        "kode": "lvl3",
         "audio_local": "audio/istimai_bab2_lvl3.mp3",
         "audio_secret": "AUDIO_URL_BAB2_LVL3",
         "jeda": 20,
@@ -114,53 +117,216 @@ SOAL_ISTIMAI = {
     },
 }
 
+MUQADDIMAH_DEFAULT = {
+    "المستوى ١ — المبتدئ (مفردات)": "السَّلَامُ عَلَيْكُمْ. هَذَا تَدْرِيبُ الْإِمْلَاءِ الِاسْتِمَاعِيِّ لِلْأَلِفِ اللَّيِّنَةِ، الْمُسْتَوَى الْأَوَّلُ: مُفْرَدَاتٌ. اِسْتَمِعْ جَيِّدًا ثُمَّ اكْتُبْ.",
+    "المستوى ٢ — المتوسط (جمل)": "السَّلَامُ عَلَيْكُمْ. هَذَا تَدْرِيبُ الْإِمْلَاءِ الِاسْتِمَاعِيِّ لِلْأَلِفِ اللَّيِّنَةِ، الْمُسْتَوَى الثَّانِي: جُمَلٌ. اِسْتَمِعْ إِلَى كُلِّ جُمْلَةٍ ثُمَّ اكْتُبْ.",
+    "المستوى ٣ — المتقدم (فقرة أكاديمية)": "السَّلَامُ عَلَيْكُمْ. هَذَا تَدْرِيبُ الْإِمْلَاءِ الِاسْتِمَاعِيِّ لِلْأَلِفِ اللَّيِّنَةِ، الْمُسْتَوَى الثَّالِثُ: فِقْرَةٌ أَكَادِيمِيَّةٌ.",
+}
 
+EDGE_VOICES = {
+    "Hamed (ar-SA - Pria)": "ar-SA-HamedNeural",
+    "Zariyah (ar-SA - Wanita)": "ar-SA-ZariyahNeural",
+    "Salma (eg-EG - Wanita)": "eg-EG-SalmaNeural",
+    "Shakir (eg-EG - Pria)": "eg-EG-ShakirNeural",
+}
+
+
+# ==========================================
+# FUNGSI BANTUAN
+# ==========================================
 def get_secret(key: str, default: str = "") -> str:
     try:
-        return st.secrets[key]
+        val = st.secrets[key]
+        return "" if val is None else str(val)
     except Exception:
         return os.environ.get(key, default)
 
 
-def render_audio_section(soal: dict) -> None:
+def get_items_for_tts(soal: dict, mustawa: str) -> list[str]:
+    raw = soal["tts"].strip()
+    if "المستوى ١" in mustawa:
+        parts = [p.strip() for p in raw.replace("—", ".").split(".") if p.strip()]
+        if len(parts) == 1 and " " in parts[0]:
+            return [w.strip() for w in parts[0].split() if w.strip()]
+        return parts
+    return [p.strip() for p in raw.split(".") if p.strip()]
+
+
+@st.cache_data(show_spinner=False)
+def synthesize_mp3_bytes(lines: tuple[str, ...], voice: str, rate_pct: int, repeat: int) -> bytes | None:
+    try:
+        import asyncio
+        import edge_tts
+    except Exception:
+        return None
+
+    rate_str = f"{rate_pct:+d}%"
+
+    async def _run() -> bytes:
+        buf = bytearray()
+        for line in lines:
+            for _ in range(repeat):
+                comm = edge_tts.Communicate(line, voice=voice, rate=rate_str)
+                async for chunk in comm.stream():
+                    if chunk["type"] == "audio":
+                        buf.extend(chunk["data"])
+        return bytes(buf)
+
+    try:
+        loop = asyncio.new_event_loop()
+        try:
+            return loop.run_until_complete(_run())
+        finally:
+            loop.close()
+    except Exception:
+        return None
+
+
+def render_audio_section(soal: dict, mustawa: str) -> None:
     audio_url = get_secret(soal["audio_secret"], "").strip()
     local_path = soal["audio_local"]
+    kode = soal["kode"]
 
     st.markdown("#### 🔊 Audio Dikte (الإملاء الاستماعي)")
+
     if audio_url:
         st.audio(audio_url)
-        return
-    if os.path.exists(local_path):
+    elif os.path.exists(local_path):
         st.audio(local_path)
-        return
+    else:
+        st.info(
+            "Audio MP3 belum tersedia untuk level ini — gunakan pemutar TTS cadangan di bawah "
+            "(boleh menulis tanpa harakat)."
+        )
 
-    st.info("Audio MP3 belum tersedia untuk level ini — gunakan pemutar TTS cadangan di bawah (boleh menulis tanpa harakat).")
-    tts_json = json.dumps(soal["tts"], ensure_ascii=False)
-    components.html(
-        f"""
-        <div style="display:flex;gap:8px;align-items:center;font-family:sans-serif;">
-          <button onclick="playAr()" style="padding:8px 16px;border-radius:8px;border:none;background:#2f7d67;color:#fff;font-weight:600;cursor:pointer;">
-            ▶️ Putar Audio (0.85x)
-          </button>
-          <button onclick="stopAr()" style="padding:8px 16px;border-radius:8px;border:1px solid #b8d5ca;background:#fff;color:#1c3831;cursor:pointer;">
-            ⏹ Stop
-          </button>
-        </div>
-        <script>
-          function playAr() {{
-            window.speechSynthesis.cancel();
-            const utter = new SpeechSynthesisUtterance({tts_json});
-            utter.lang = "ar-SA";
-            utter.rate = 0.85;
-            window.speechSynthesis.speak(utter);
-          }}
-          function stopAr() {{
-            window.speechSynthesis.cancel();
-          }}
-        </script>
-        """,
-        height=48,
-    )
+    with st.expander("🎛️ Atur & Buat Audio Dikte Sendiri", expanded=True):
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            pakai_muqaddimah = st.checkbox("Sertakan muqaddimah", value=True, key=f"muq_chk_{kode}")
+        with c2:
+            ulangan = st.slider("Ulangan per butir", min_value=1, max_value=5, value=3, key=f"rep_{kode}")
+        with c3:
+            kecepatan = st.slider("Kecepatan", min_value=0.65, max_value=1.25, value=0.85, step=0.05, key=f"spd_{kode}")
+
+        c4, c5 = st.columns(2)
+        with c4:
+            jeda_ulang = st.number_input("Jeda antar ulangan (detik)", min_value=0.5, max_value=10.0, value=1.2, step=0.5, key=f"p_rep_{kode}")
+        with c5:
+            jeda_butir = st.number_input("Jeda antar butir (detik)", min_value=1.0, max_value=25.0, value=float(soal["jeda"]), step=1.0, key=f"p_itm_{kode}")
+
+        muq_teks = st.text_area(
+            "Teks Muqaddimah (Arab)",
+            value=MUQADDIMAH_DEFAULT.get(mustawa, "السَّلَامُ عَلَيْكُمْ. اِسْتَمِعْ جَيِّدًا."),
+            height=70,
+            key=f"muq_txt_{kode}",
+        )
+
+        voice_label = st.selectbox("Pilihan Suara (untuk Export MP3)", list(EDGE_VOICES.keys()), key=f"v_edge_{kode}")
+
+        items = get_items_for_tts(soal, mustawa)
+        queue = []
+        if pakai_muqaddimah and muq_teks.strip():
+            queue.append({"text": muq_teks.strip(), "pause_after": 1.2})
+        for it in items:
+            for r_idx in range(ulangan):
+                pause = jeda_ulang if r_idx < ulangan - 1 else jeda_butir
+                queue.append({"text": it, "pause_after": pause})
+
+        queue_json = json.dumps(queue, ensure_ascii=False)
+
+        components.html(
+            f"""
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-family:sans-serif;">
+              <select id="voiceSelect_{kode}" style="padding:7px 10px;border-radius:8px;border:1px solid #b8d5ca;background:#fff;color:#1c3831;max-width:260px;">
+                <option value="">Suara Browser (Otomatis Arab)</option>
+              </select>
+              <button onclick="startQueue_{kode}()" style="padding:8px 16px;border-radius:8px;border:none;background:#2f7d67;color:#fff;font-weight:600;cursor:pointer;">
+                ▶️ Putar Audio ({kecepatan:.2f}x)
+              </button>
+              <button onclick="stopQueue_{kode}()" style="padding:8px 14px;border-radius:8px;border:1px solid #b8d5ca;background:#fff;color:#1c3831;cursor:pointer;">
+                ⏹ Stop
+              </button>
+              <span id="status_{kode}" style="font-size:0.85rem;color:#3d6b5e;">Siap</span>
+            </div>
+            <script>
+              const items_{kode} = {queue_json};
+              let stopped_{kode} = false;
+              let timer_{kode} = null;
+
+              function populateVoices_{kode}() {{
+                const sel = document.getElementById("voiceSelect_{kode}");
+                const voices = window.speechSynthesis.getVoices() || [];
+                const arVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
+                const list = arVoices.length ? arVoices : voices;
+                const current = sel.value;
+                sel.innerHTML = '<option value="">Suara Browser (Otomatis Arab)</option>';
+                list.forEach((v) => {{
+                  const opt = document.createElement("option");
+                  opt.value = v.name;
+                  opt.textContent = `${{v.name}} (${{v.lang}})`;
+                  sel.appendChild(opt);
+                }});
+                if (current) sel.value = current;
+              }}
+              populateVoices_{kode}();
+              if (window.speechSynthesis.onvoiceschanged !== undefined) {{
+                window.speechSynthesis.onvoiceschanged = populateVoices_{kode};
+              }}
+
+              function stopQueue_{kode}() {{
+                stopped_{kode} = true;
+                if (timer_{kode}) clearTimeout(timer_{kode});
+                window.speechSynthesis.cancel();
+                document.getElementById("status_{kode}").textContent = "Dihentikan";
+              }}
+
+              function startQueue_{kode}() {{
+                stopQueue_{kode}();
+                stopped_{kode} = false;
+                const selName = document.getElementById("voiceSelect_{kode}").value;
+                const voices = window.speechSynthesis.getVoices() || [];
+                const chosen = voices.find(v => v.name === selName) || null;
+
+                function speakIdx(i) {{
+                  if (stopped_{kode} || i >= items_{kode}.length) {{
+                    document.getElementById("status_{kode}").textContent = stopped_{kode} ? "Dihentikan" : "Selesai";
+                    return;
+                  }}
+                  const entry = items_{kode}[i];
+                  const utter = new SpeechSynthesisUtterance(entry.text);
+                  utter.lang = "ar-SA";
+                  utter.rate = {kecepatan};
+                  if (chosen) utter.voice = chosen;
+                  document.getElementById("status_{kode}").textContent = `Membaca ${{i + 1}}/${{items_{kode}.length}}`;
+                  utter.onend = () => {{
+                    if (stopped_{kode}) return;
+                    timer_{kode} = setTimeout(() => speakIdx(i + 1), entry.pause_after * 1000);
+                  }};
+                  utter.onerror = () => speakIdx(i + 1);
+                  window.speechSynthesis.speak(utter);
+                }}
+                speakIdx(0);
+              }}
+            </script>
+            """,
+            height=54,
+        )
+
+        if st.button("💾 Buat & Unduh File MP3 (edge-tts)", key=f"dl_btn_{kode}"):
+            lines_mp3 = tuple(([muq_teks.strip()] if (pakai_muqaddimah and muq_teks.strip()) else []) + items)
+            rate_pct = int(round((kecepatan - 1.0) * 100))
+            with st.spinner("Menyusun MP3..."):
+                mp3_bytes = synthesize_mp3_bytes(lines_mp3, EDGE_VOICES[voice_label], rate_pct, ulangan)
+            if mp3_bytes:
+                st.download_button(
+                    label="⬇️ Unduh MP3 Hasil Racikan",
+                    data=mp3_bytes,
+                    file_name=f"istimai_bab2_{kode}.mp3",
+                    mime="audio/mpeg",
+                    key=f"dl_save_{kode}",
+                )
+            else:
+                st.warning("MP3 server tidak tersedia di lingkungan ini; gunakan pemutar TTS browser di atas.")
 
 
 def nilai_gemini(target: str, jawaban: str, mustawa: str) -> dict:
@@ -257,7 +423,7 @@ with tab_latihan:
     soal = SOAL_ISTIMAI[mustawa]
     st.caption(f"{soal['deskripsi']} · Jeda tulis anjuran: ~{soal['jeda']} detik.")
 
-    render_audio_section(soal)
+    render_audio_section(soal, mustawa)
 
     with st.form("form_istimai_bab2"):
         jawaban = st.text_area("اكتب ما سمعت هنا / Jawabanmu:", height=175, placeholder="اكتب هنا...")
