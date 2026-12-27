@@ -8,7 +8,7 @@ from google import genai
 from google.genai import types
 
 # ==========================================
-# KONFIGURASI HALAMAN & CSS (PASTEL MINT)
+# KONFIGURASI HALAMAN & GAYA (PASTEL MINT)
 # ==========================================
 st.set_page_config(
     page_title="خريطة الإملاء — الألف اللينة (الاستماعي)",
@@ -19,34 +19,39 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    .stApp {
-        background-color: #f6faf8;
+    .stApp { background-color: #f6faf8; }
+    .hero-card {
+        background: #ffffff;
+        border: 1.5px solid #cde7dc;
+        border-radius: 14px;
+        padding: 18px 22px;
+        margin-bottom: 14px;
     }
     .rtl-box {
         direction: rtl;
         text-align: right;
-        font-size: 1.35rem;
+        font-size: 1.3rem;
         line-height: 2.0;
         background-color: #ffffff;
-        border: 2px solid #b8e0d2;
+        border: 1.5px solid #b8e0d2;
         border-radius: 12px;
-        padding: 18px 22px;
-        margin-bottom: 16px;
-        color: #1f3b34;
+        padding: 16px 20px;
+        margin: 10px 0 14px 0;
+        color: #1c3831;
     }
     .stTextArea textarea, .stTextInput input {
         direction: rtl;
         text-align: right;
-        font-size: 1.25rem !important;
+        font-size: 1.2rem !important;
     }
-    .note-box {
+    .hint-bar {
         background-color: #e8f5ef;
         border-left: 4px solid #3d8b74;
-        padding: 12px 16px;
+        padding: 10px 14px;
         border-radius: 6px;
-        font-size: 0.95rem;
-        color: #1f3b34;
-        margin-bottom: 16px;
+        font-size: 0.94rem;
+        color: #1c3831;
+        margin-bottom: 12px;
     }
     </style>
     """,
@@ -54,21 +59,21 @@ st.markdown(
 )
 
 # ==========================================
-# BANK SOAL ISTIMA'I (3 MUSTAWA - BAB 2)
+# BANK SOAL ISTIMA'I (BAB 2 - 3 MUSTAWA)
 # ==========================================
 SOAL_ISTIMAI = {
     "المستوى ١ — المبتدئ (مفردات)": {
         "audio_local": "audio/istimai_bab2_lvl1.mp3",
-        "audio_secret_key": "AUDIO_URL_BAB2_LVL1",
-        "jeda_detik": 12,
+        "audio_secret": "AUDIO_URL_BAB2_LVL1",
+        "jeda": 12,
         "target": "خَطَا — سَمَا — رَمَى — مَشَى — عَصًا — فَتًى — عَلَا — سَعَى — إِلَى — عَلَى",
-        "tts_text": "خَطَا. سَمَا. رَمَى. مَشَى. عَصًا. فَتًى. عَلَا. سَعَى. إِلَى. عَلَى.",
-        "petunjuk": "Dengarkan audio (3× bacaan tiap kata), lalu tulis hasilnya di kolom jawaban tanpa melihat teks.",
+        "tts": "خَطَا. سَمَا. رَمَى. مَشَى. عَصًا. فَتًى. عَلَا. سَعَى. إِلَى. عَلَى.",
+        "deskripsi": "10 kosakata dasar (tsulatsi & huruf). Dengarkan audio, lalu tulis tanpa melihat teks.",
     },
     "المستوى ٢ — المتوسط (جمل)": {
         "audio_local": "audio/istimai_bab2_lvl2.mp3",
-        "audio_secret_key": "AUDIO_URL_BAB2_LVL2",
-        "jeda_detik": 16,
+        "audio_secret": "AUDIO_URL_BAB2_LVL2",
+        "jeda": 16,
         "target": (
             "أَعْطَى الْمُعَلِّمُ هَدَايَا لِلْمُتَفَوِّقِينَ. "
             "تَوَلَّى الْقَائِدُ الْمَسْئُولِيَّةَ حَتَّى تَحَقَّقَ النَّجَاحُ. "
@@ -77,7 +82,7 @@ SOAL_ISTIMAI = {
             "زَارَ مُوسَى وَعِيسَى الْمُسْتَشْفَى لِلْعِلَاجِ. "
             "نَظَرَتْ زَيْنَبُ فِي الْمَرَايَا قَبْلَ السَّفَرِ إِلَى كَنَدَا."
         ),
-        "tts_text": (
+        "tts": (
             "أَعْطَى الْمُعَلِّمُ هَدَايَا لِلْمُتَفَوِّقِينَ. "
             "تَوَلَّى الْقَائِدُ الْمَسْئُولِيَّةَ حَتَّى تَحَقَّقَ النَّجَاحُ. "
             "اِسْتَدْعَى الْبَاحِثُ الْمُشَارِكِينَ إِلَى الْجَلْسَةِ. "
@@ -85,12 +90,12 @@ SOAL_ISTIMAI = {
             "زَارَ مُوسَى وَعِيسَى الْمُسْتَشْفَى لِلْعِلَاجِ. "
             "نَظَرَتْ زَيْنَبُ فِي الْمَرَايَا قَبْلَ السَّفَرِ إِلَى كَنَدَا."
         ),
-        "petunjuk": "Dengarkan setiap kalimat lalu tulis dengan memperhatikan bentuk ألف قائمة dan ألف مقصورة.",
+        "deskripsi": "Kalimat pendek berfokus pada > 3 huruf, pengecualian setelah ي, dan nama masyhur.",
     },
     "المستوى ٣ — المتقدم (فقرة أكاديمية)": {
         "audio_local": "audio/istimai_bab2_lvl3.mp3",
-        "audio_secret_key": "AUDIO_URL_BAB2_LVL3",
-        "jeda_detik": 20,
+        "audio_secret": "AUDIO_URL_BAB2_LVL3",
+        "jeda": 20,
         "target": (
             "تُعَدُّ الْأَلِفُ اللَّيِّنَةُ فِي أَوَاخِرِ الْكَلِمَاتِ مِنْ مَبَاحِثِ الْإِمْلَاءِ الَّتِي تَسْتَدْعِي دِقَّةً فِي التَّمْيِيزِ بَيْنَ الْأَصْلِ الصَّرْفِيِّ وَالرَّسْمِ الْخَطِّيِّ، "
             "إِذْ يَسْعَى الْبَاحِثُ إِلَى تَحْقِيقِ الِاتِّسَاقِ الْكِتَابِيِّ فِي نُصُوصِهِ الْعِلْمِيَّةِ. "
@@ -98,20 +103,18 @@ SOAL_ISTIMAI = {
             "كَمَا يَتَجَلَّى أَثَرُ السَّبْقِ بِالْيَاءِ فِي أَلْفَاظٍ مِثْلَ هَدَايَا وَمَرَايَا وَالدُّنْيَا، "
             "فَضْلًا عَنِ الْحُرُوفِ وَالْأَسْمَاءِ الْأَعْجَمِيَّةِ كَمُوسَى وَعِيسَى حَتَّى تَبْقَى الذِّكْرَى الْعِلْمِيَّةُ وَاضِحَةً بِلَا لَبْسٍ."
         ),
-        "tts_text": (
+        "tts": (
             "تُعَدُّ الْأَلِفُ اللَّيِّنَةُ فِي أَوَاخِرِ الْكَلِمَاتِ مِنْ مَبَاحِثِ الْإِمْلَاءِ الَّتِي تَسْتَدْعِي دِقَّةً فِي التَّمْيِيزِ بَيْنَ الْأَصْلِ الصَّرْفِيِّ وَالرَّسْمِ الْخَطِّيِّ، "
             "إِذْ يَسْعَى الْبَاحِثُ إِلَى تَحْقِيقِ الِاتِّسَاقِ الْكِتَابِيِّ فِي نُصُوصِهِ الْعِلْمِيَّةِ. "
             "وَقَدْ يَظْهَرُ التَّبَايُنُ بَيْنَ الْأَعْلَامِ وَالْأَفْعَالِ فِي سِيَاقَاتٍ مِثْلَ يَحْيَى وَيَحْيَا، "
             "كَمَا يَتَجَلَّى أَثَرُ السَّبْقِ بِالْيَاءِ فِي أَلْفَاظٍ مِثْلَ هَدَايَا وَمَرَايَا وَالدُّنْيَا، "
             "فَضْلًا عَنِ الْحُرُوفِ وَالْأَسْمَاءِ الْأَعْجَمِيَّةِ كَمُوسَى وَعِيسَى حَتَّى تَبْقَى الذِّكْرَى الْعِلْمِيَّةُ وَاضِحَةً بِلَا لَبْسٍ."
         ),
-        "petunjuk": "Dengarkan paragraf akademik dengan saksama, lalu tulis ulang dari hasil simakmu.",
+        "deskripsi": "Paragraf akademik dengan kontras يحيى vs يحيا, هدايا, مرايا, دنيا, dan مستشفى.",
     },
 }
 
-# ==========================================
-# FUNGSI BANTUAN
-# ==========================================
+
 def get_secret(key: str, default: str = "") -> str:
     try:
         return st.secrets[key]
@@ -119,80 +122,74 @@ def get_secret(key: str, default: str = "") -> str:
         return os.environ.get(key, default)
 
 
-def render_audio_player(soal: dict) -> None:
+def render_audio_section(soal: dict) -> None:
+    audio_url = get_secret(soal["audio_secret"], "").strip()
     local_path = soal["audio_local"]
-    secret_url = get_secret(soal["audio_secret_key"], "")
 
-    if secret_url:
-        st.audio(secret_url)
+    st.markdown("#### 🔊 Audio Dikte (الإملاء الاستماعي)")
+    if audio_url:
+        st.audio(audio_url)
         return
     if os.path.exists(local_path):
         st.audio(local_path)
         return
 
-    st.warning("File MP3 belum terpasang. Kamu bisa memutar pembacaan darurat (Browser TTS) di bawah ini:")
-    safe_text = json.dumps(soal["tts_text"], ensure_ascii=False)
+    st.info("Audio MP3 belum tersedia untuk level ini — gunakan pemutar TTS cadangan di bawah (boleh menulis tanpa harakat).")
+    tts_json = json.dumps(soal["tts"], ensure_ascii=False)
     components.html(
         f"""
         <div style="display:flex;gap:8px;align-items:center;font-family:sans-serif;">
-          <button onclick="putar()" style="padding:8px 14px;border-radius:8px;border:none;background:#2d7a64;color:#fff;cursor:pointer;">
-            ▶️ Putar TTS (0.85x)
+          <button onclick="playAr()" style="padding:8px 16px;border-radius:8px;border:none;background:#2f7d67;color:#fff;font-weight:600;cursor:pointer;">
+            ▶️ Putar Audio (0.85x)
           </button>
-          <button onclick="stopTTS()" style="padding:8px 14px;border-radius:8px;border:1px solid #ccc;background:#fff;cursor:pointer;">
+          <button onclick="stopAr()" style="padding:8px 16px;border-radius:8px;border:1px solid #b8d5ca;background:#fff;color:#1c3831;cursor:pointer;">
             ⏹ Stop
           </button>
         </div>
         <script>
-          function putar() {{
+          function playAr() {{
             window.speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance({safe_text});
-            u.lang = "ar-SA";
-            u.rate = 0.85;
-            window.speechSynthesis.speak(u);
+            const utter = new SpeechSynthesisUtterance({tts_json});
+            utter.lang = "ar-SA";
+            utter.rate = 0.85;
+            window.speechSynthesis.speak(utter);
           }}
-          function stopTTS() {{
+          function stopAr() {{
             window.speechSynthesis.cancel();
           }}
         </script>
         """,
-        height=52,
+        height=48,
     )
 
 
-def evaluasi_dengan_gemini(target: str, jawaban: str, mustawa: str) -> dict:
+def nilai_gemini(target: str, jawaban: str, mustawa: str) -> dict:
     api_key = get_secret("GEMINI_API_KEY")
     if not api_key:
-        raise ValueError("GEMINI_API_KEY belum diatur di Secrets Streamlit.")
+        raise ValueError("GEMINI_API_KEY belum diatur di Secrets.")
 
     client = genai.Client(api_key=api_key)
     prompt = f"""
-Kamu adalah dosen bahasa Arab ahli Imla' (الإملاء العربي).
-Tugasmu menilai jawaban *Imla' Istima'i* mahasiswa pada BAB 2: الألف اللينة في أواخر الكلمات ({mustawa}).
+Nilai jawaban *Imla' Istima'i* mahasiswa pada BAB 2: الألف اللينة في أواخر الكلمات ({mustawa}).
+Fokus utama pada ketepatan الألف اللينة (ا vs ى), ejaan huruf, dan tanda baca inti. Harakat opsional.
 
-TEKS TARGET AUDIO:
+TARGET:
 {target}
 
-JAWABAN MAHASISWA:
+JAWABAN:
 {jawaban}
 
-Aturan penilaian:
-1. Fokus utama pada ketepatan **الألف اللينة** (ا vs ى), ejaan huruf, dan tanda baca inti. Toleransi perbedaan harakat opsional.
-2. Hitung skor 0–100 secara proporsional.
-3. Kembalikan respons **HANYA** dalam format JSON valid berikut (tanpa blok markdown):
+Balas HANYA JSON valid:
 {{
-  "skor": 85,
-  "ringkasan": "Penilaian singkat dalam bahasa Indonesia (1-2 kalimat).",
+  "skor": 0,
+  "ringkasan": "ringkasan singkat bahasa Indonesia",
   "kesalahan": [
-    {{
-      "ditulis": "kata salah dari mahasiswa",
-      "seharusnya": "kata benar",
-      "penjelasan": "alasan singkat kaidah Alif Layyinah"
-    }}
+    {{"ditulis": "...", "seharusnya": "...", "penjelasan": "..."}}
   ],
-  "catatan_arab": "تشجيع قصير باللغة العربية"
+  "catatan_arab": "تشجيع قصير"
 }}
 """
-    response = client.models.generate_content(
+    res = client.models.generate_content(
         model="gemini-2.5-flash",
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -200,112 +197,101 @@ Aturan penilaian:
             temperature=0.2,
         ),
     )
-    return json.loads(response.text)
+    return json.loads(res.text)
 
 
-def kirim_ke_gsheet(payload: dict) -> tuple[bool, str]:
-    webhook_url = get_secret("GSHEET_WEBHOOK_URL")
+def simpan_gsheet(payload: dict) -> tuple[bool, str]:
+    url = get_secret("GSHEET_WEBHOOK_URL")
     token = get_secret("GSHEET_TOKEN")
-    if not webhook_url:
-        return False, "GSHEET_WEBHOOK_URL belum diatur di Secrets."
-
-    data = {**payload, "token": token}
+    if not url:
+        return False, "GSHEET_WEBHOOK_URL belum diatur."
     try:
-        r = requests.post(webhook_url, json=data, timeout=15)
+        r = requests.post(url, json={**payload, "token": token}, timeout=15)
         if r.status_code == 200:
-            return True, "Log latihan berhasil direkam ke Google Sheets."
-        return False, f"Gagal menyimpan (HTTP {r.status_code})."
+            return True, "Tersimpan ke sheet kharitah-imla-istimai-2."
+        return False, f"Gagal simpan (HTTP {r.status_code})."
     except Exception as e:
-        return False, f"Terjadi kesalahan koneksi: {e}"
+        return False, f"Error koneksi: {e}"
 
 
-def ambil_data_gsheet() -> tuple[bool, pd.DataFrame | str]:
-    webhook_url = get_secret("GSHEET_WEBHOOK_URL")
+def muat_gsheet() -> tuple[bool, pd.DataFrame | str]:
+    url = get_secret("GSHEET_WEBHOOK_URL")
     token = get_secret("GSHEET_TOKEN")
-    if not webhook_url:
-        return False, "GSHEET_WEBHOOK_URL belum diatur di Secrets."
-
+    if not url:
+        return False, "GSHEET_WEBHOOK_URL belum diatur."
     try:
-        r = requests.get(webhook_url, params={"token": token}, timeout=15)
+        r = requests.get(url, params={"token": token}, timeout=15)
         if r.status_code != 200:
-            return False, f"Gagal mengambil data (HTTP {r.status_code})."
-        res = r.json()
-        if not res.get("ok"):
-            return False, res.get("error", "Respons tidak valid dari Apps Script.")
-        rows = res.get("rows", [])
-        if not rows:
-            return True, pd.DataFrame()
-        return True, pd.DataFrame(rows)
+            return False, f"Gagal muat (HTTP {r.status_code})."
+        data = r.json()
+        if not data.get("ok"):
+            return False, data.get("error", "Respons tidak valid.")
+        rows = data.get("rows", [])
+        return True, pd.DataFrame(rows) if rows else pd.DataFrame()
     except Exception as e:
-        return False, f"Terjadi kesalahan koneksi: {e}"
+        return False, f"Error koneksi: {e}"
 
 
 # ==========================================
-# ANTARMUKA UTAMA
+# HEADER & NAVIGASI
 # ==========================================
-st.title("خَرِيطَةُ الْإِمْلَاءِ")
-st.subheader("الباب الثاني: الألف اللينة — الإملاء الاستماعي")
+st.markdown(
+    """
+    <div class="hero-card">
+      <div style="font-size:1.75rem;font-weight:700;color:#18332c;direction:rtl;text-align:right;">خَرِيطَةُ الْإِمْلَاءِ</div>
+      <div style="font-size:1.05rem;color:#3d6b5e;margin-top:4px;">الباب الثاني: الألف اللينة — الإملاء الاستماعي (Latihan Mandiri)</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
-tab_latihan, tab_admin = st.tabs(["🎧 Latihan Mahasiswa", "🔐 Panel Admin"])
+tab_latihan, tab_admin = st.tabs(["🎧 Latihan", "🔐 Admin"])
 
 with tab_latihan:
     st.markdown(
-        """
-        <div class="note-box">
-          <strong>Petunjuk:</strong> Pastikan <strong>autocorrect / koreksi otomatis</strong> dimatikan, gunakan earphone/speaker yang jelas, lalu tulis hasil simakmu.
-        </div>
-        """,
+        '<div class="hint-bar"><strong>Tips:</strong> Matikan <em>autocorrect</em> di keyboard sebelum mengetik. Tidak perlu mengisi nama atau NIM.</div>',
         unsafe_allow_html=True,
     )
 
-    mustawa = st.selectbox("Pilih المستوى (Tingkatan):", list(SOAL_ISTIMAI.keys()))
-    data_soal = SOAL_ISTIMAI[mustawa]
-    st.caption(f"⏱️ Saran jeda tulis: ~{data_soal['jeda_detik']} detik · {data_soal['petunjuk']}")
+    mustawa = st.selectbox("Pilih Mustawa:", list(SOAL_ISTIMAI.keys()))
+    soal = SOAL_ISTIMAI[mustawa]
+    st.caption(f"{soal['deskripsi']} · Jeda tulis anjuran: ~{soal['jeda']} detik.")
 
-    render_audio_player(data_soal)
+    render_audio_section(soal)
 
-    with st.form("form_istimai"):
-        jawaban = st.text_area(
-            "Hasil Simakanmu / اكتب ما سمعت هنا:",
-            height=180,
-            placeholder="اكتب النص هنا...",
-        )
-        submit = st.form_submit_button("✅ Kirim & Nilai", type="primary", use_container_width=True)
+    with st.form("form_istimai_bab2"):
+        jawaban = st.text_area("اكتب ما سمعت هنا / Jawabanmu:", height=175, placeholder="اكتب هنا...")
+        kirim = st.form_submit_button("✅ Kirim & Nilai", type="primary", use_container_width=True)
 
-    if submit:
+    if kirim:
         if not jawaban.strip():
-            st.warning("Jawaban tidak boleh kosong.")
+            st.warning("Silakan tulis hasil simakanmu terlebih dahulu.")
         else:
-            with st.spinner("Sedang menilai ketepatan Alif Layyinah..."):
+            with st.spinner("Menilai jawaban..."):
                 try:
-                    hasil = evaluasi_dengan_gemini(data_soal["target"], jawaban.strip(), mustawa)
-                    skor = hasil.get("skor", 0)
-
-                    st.success(f"**Skor Kamu: {skor} / 100**")
+                    hasil = nilai_gemini(soal["target"], jawaban.strip(), mustawa)
+                    skor = int(hasil.get("skor", 0))
+                    st.success(f"Skor: **{skor} / 100**")
                     st.write(hasil.get("ringkasan", ""))
 
                     kesalahan = hasil.get("kesalahan", [])
                     if kesalahan:
-                        st.markdown("#### 🔍 Rincian Koreksi (الأخطاء الشائعة)")
+                        st.markdown("#### 🔍 Koreksi الألف اللينة")
                         for item in kesalahan:
                             st.markdown(
-                                f"- Ditulis: `{item.get('ditulis', '-')}` → Seharusnya: **`{item.get('seharusnya', '-')}`**  \n"
-                                f"  _{item.get('penjelasan', '')}_"
+                                f"- `{item.get('ditulis', '-')}` → **`{item.get('seharusnya', '-')}`** — _{item.get('penjelasan', '')}_"
                             )
                     else:
                         st.balloons()
-                        st.write("ما شاء الله! Semua penulisan Alif Layyinah sudah tepat.")
+                        st.write("ما شاء الله! Penulisan sudah tepat.")
 
                     if hasil.get("catatan_arab"):
-                        st.markdown(
-                            f'<div class="rtl-box" style="font-size:1.2rem; text-align:center;">{hasil["catatan_arab"]}</div>',
-                            unsafe_allow_html=True,
-                        )
+                        st.markdown(f'<div class="rtl-box" style="text-align:center;">{hasil["catatan_arab"]}</div>', unsafe_allow_html=True)
 
-                    with st.expander("📖 Tampilkan Teks Target (Kunci Koreksi)"):
-                        st.markdown(f'<div class="rtl-box">{data_soal["target"]}</div>', unsafe_allow_html=True)
+                    with st.expander("📖 Kunci Teks Target"):
+                        st.markdown(f'<div class="rtl-box">{soal["target"]}</div>', unsafe_allow_html=True)
 
-                    ok, msg = kirim_ke_gsheet(
+                    ok, msg = simpan_gsheet(
                         {
                             "jenis": "Imla Istimai - Bab 2 (Alif Layyinah)",
                             "mustawa": mustawa,
@@ -315,60 +301,51 @@ with tab_latihan:
                         }
                     )
                     st.caption(f"{'📁' if ok else 'ℹ️'} {msg}")
-
                 except Exception as e:
-                    st.error(f"Gagal menilai jawaban: {e}")
+                    st.error(f"Gagal menilai: {e}")
 
 with tab_admin:
-    st.markdown("### Dashboard Rekap Jawaban & Statistik")
-    admin_pass = get_secret("ADMIN_PASSWORD", get_secret("GSHEET_TOKEN", "kharitah-imla-istimai-2"))
-    input_pass = st.text_input("Masukkan Password Admin:", type="password", placeholder="Password admin...")
+    st.markdown("### Rekap Jawaban & Persentase")
+    expected_pass = get_secret("ADMIN_PASSWORD", get_secret("GSHEET_TOKEN", "kharitah-imla-istimai-2"))
+    pwd = st.text_input("Password Admin:", type="password")
 
-    if input_pass == admin_pass:
-        if st.button("🔄 Muat / Segarkan Data"):
-            st.session_state.pop("admin_df_istimai", None)
+    if pwd == expected_pass:
+        if st.button("🔄 Refresh Data"):
+            st.session_state.pop("df_istimai_bab2", None)
 
-        if "admin_df_istimai" not in st.session_state:
-            with st.spinner("Mengambil data dari Google Sheets..."):
-                ok, result = ambil_data_gsheet()
+        if "df_istimai_bab2" not in st.session_state:
+            with st.spinner("Mengambil data..."):
+                ok, res = muat_gsheet()
                 if ok:
-                    st.session_state.admin_df_istimai = result
+                    st.session_state.df_istimai_bab2 = res
                 else:
-                    st.error(result)
+                    st.error(res)
 
-        df = st.session_state.get("admin_df_istimai")
-        if df is not None:
-            if df.empty:
-                st.info("Belum ada jawaban yang masuk di sheet `kharitah-imla-istimai-2`.")
-            else:
-                df_view = df.copy()
-                df_view["Skor"] = pd.to_numeric(df_view["Skor"], errors="coerce").fillna(0)
+        df = st.session_state.get("df_istimai_bab2")
+        if df is not None and not df.empty:
+            view = df.copy()
+            view["Skor"] = pd.to_numeric(view["Skor"], errors="coerce").fillna(0)
+            pilihan = st.selectbox("Filter Mustawa:", ["Semua"] + sorted(view["Mustawa"].dropna().unique().tolist()))
+            if pilihan != "Semua":
+                view = view[view["Mustawa"] == pilihan]
 
-                filter_mustawa = st.selectbox(
-                    "Filter Mustawa:",
-                    ["Semua Mustawa"] + sorted(df_view["Mustawa"].dropna().unique().tolist()),
-                )
-                if filter_mustawa != "Semua Mustawa":
-                    df_view = df_view[df_view["Mustawa"] == filter_mustawa]
+            benar_pct = view["Skor"].mean()
+            salah_pct = max(0.0, 100.0 - benar_pct)
 
-                rata_benar = df_view["Skor"].mean()
-                rata_salah = max(0.0, 100.0 - rata_benar)
-                total_masuk = len(df_view)
+            k1, k2, k3 = st.columns(3)
+            k1.metric("Jumlah Masuk", len(view))
+            k2.metric("Rata-rata Benar", f"{benar_pct:.1f}%")
+            k3.metric("Rata-rata Salah", f"{salah_pct:.1f}%")
 
-                c1, c2, c3 = st.columns(3)
-                c1.metric("Total Jawaban Masuk", f"{total_masuk}")
-                c2.metric("Rata-rata Benar (%)", f"{rata_benar:.1f}%")
-                c3.metric("Rata-rata Salah (%)", f"{rata_salah:.1f}%")
-
-                st.dataframe(df_view, use_container_width=True)
-
-                csv_bytes = df_view.to_csv(index=False).encode("utf-8-sig")
-                st.download_button(
-                    label="📥 Download Hasil (CSV)",
-                    data=csv_bytes,
-                    file_name="rekap_kharitah_imla_istimai_bab2.csv",
-                    mime="text/csv",
-                    use_container_width=True,
-                )
-    elif input_pass:
-        st.error("Password admin salah.")
+            st.dataframe(view, use_container_width=True)
+            st.download_button(
+                "📥 Download CSV",
+                data=view.to_csv(index=False).encode("utf-8-sig"),
+                file_name="kharitah-imla-istimai-2.csv",
+                mime="text/csv",
+                use_container_width=True,
+            )
+        elif df is not None:
+            st.info("Belum ada data di sheet `kharitah-imla-istimai-2`.")
+    elif pwd:
+        st.error("Password salah.")
